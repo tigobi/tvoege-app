@@ -44,11 +44,13 @@ public class QuestionRepository {
         void onResult(T result);
     }
 
+    /** Общая очередь БД на процесс: пересоздание ViewModel не плодит потоки. */
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+
     private final Context appContext;
     private final AppDatabase database;
     private final QuestionDao dao;
     private final SharedPreferences prefs;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public QuestionRepository(Context context) {
@@ -59,7 +61,7 @@ public class QuestionRepository {
     }
 
     public void getQuestionsForTask(int taskId, Callback<List<QuestionEntity>> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             ensureContentUpToDate();
             List<QuestionEntity> list = taskId == TaskViewModel.TASK_ID_MIX
                     ? dao.getAllQuestionsPrioritized()
@@ -69,7 +71,7 @@ public class QuestionRepository {
     }
 
     public void getMistakesForTask(int taskId, Callback<List<QuestionEntity>> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             ensureContentUpToDate();
             List<QuestionEntity> list = taskId == TaskViewModel.TASK_ID_MIX
                     ? dao.getAllMistakes()
@@ -79,7 +81,7 @@ public class QuestionRepository {
     }
 
     public void getTaskIds(Callback<List<Integer>> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             ensureContentUpToDate();
             List<Integer> taskIds = dao.getTaskIds();
             mainHandler.post(() -> callback.onResult(taskIds));
@@ -87,7 +89,7 @@ public class QuestionRepository {
     }
 
     public void recordAnswer(int questionId, boolean isCorrect) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             if (isCorrect) dao.incrementCorrect(questionId);
             else dao.incrementWrong(questionId);
         });
@@ -95,7 +97,7 @@ public class QuestionRepository {
 
     /** Статистика по одному заданию. Для пустого задания вернёт нулевую сводку. */
     public void getTaskStats(int taskId, Callback<TaskStats> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             ensureContentUpToDate();
             TaskStats stats;
             if (taskId == TaskViewModel.TASK_ID_MIX) {
@@ -116,7 +118,7 @@ public class QuestionRepository {
 
     /** Статистика по всем заданиям в порядке возрастания taskId. */
     public void getAllTasksStats(Callback<List<TaskStats>> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             ensureContentUpToDate();
             List<TaskStats> stats = dao.getAllTasksStats();
             mainHandler.post(() -> callback.onResult(
@@ -126,7 +128,7 @@ public class QuestionRepository {
 
     /** Сбрасывает весь прогресс ответов и по завершении сообщает на главном потоке. */
     public void resetAllStats(Callback<Void> callback) {
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             dao.resetAllStats();
             mainHandler.post(() -> callback.onResult(null));
         });

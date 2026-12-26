@@ -26,7 +26,7 @@ public final class QuestionQueries {
     /** Ошибки одного задания: сначала самый большой «долг», затем самые частые ошибки. */
     public static final String TASK_MISTAKES =
             "SELECT * FROM questions WHERE taskId = :taskId AND mistakeDebt > 0 "
-                    + "ORDER BY mistakeDebt DESC, RANDOM()";
+                    + "ORDER BY mistakeDebt DESC, wrongCount DESC, RANDOM()";
 
     /** Ошибки по всем заданиям: сначала самый большой «долг», затем самые частые ошибки. */
     public static final String ALL_MISTAKES =

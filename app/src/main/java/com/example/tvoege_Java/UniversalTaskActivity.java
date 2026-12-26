@@ -1,5 +1,6 @@
 package com.example.tvoege_Java;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -56,10 +57,13 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     private BottomSheetDialog statsSheet;
     private DialogStatisticsBinding statsSheetBinding;
+    private AlertDialog ruleDialog;
+    private AlertDialog resetDialog;
     private TaskStats currentStats;
     private boolean mistakesModeActive;
     private boolean ignoreSwipe;
     private final int[] taskButtonsLocation = new int[2];
+    private String lastQuestionRenderKey;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,9 +89,16 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     private void setupListeners() {
         binding.btnRule.setOnClickListener(v -> showRule());
-        binding.btnFeedback.setOnClickListener(v -> startActivity(new Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://forms.yandex.ru/u/69a46131eb61465caad99bec"))));
+        binding.btnFeedback.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://forms.yandex.ru/u/69a46131eb61465caad99bec")));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "Не удалось открыть форму отзыва",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
         binding.btnStats.setOnClickListener(v -> showStatistics());
         binding.tvLogo.setOnClickListener(v ->
                 Toast.makeText(this, "Сделал Тихон", Toast.LENGTH_SHORT).show());
@@ -363,23 +374,25 @@ public class UniversalTaskActivity extends AppCompatActivity {
             binding.tvQuestionTaskLabel.setVisibility(View.GONE);
             boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
             boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
+            String emptyText;
             if (isLoading) {
-                binding.tvQuestion.setText("Загрузка...");
+                emptyText = "Загрузка...";
             } else if (isMistakes) {
                 boolean completed = Boolean.TRUE.equals(
                         viewModel.getMistakesCompleted().getValue());
                 if (isMix) {
-                    binding.tvQuestion.setText(completed
+                    emptyText = completed
                             ? "Все ошибки по всем заданиям отработаны"
-                            : "Ошибок по всем заданиям пока нет");
+                            : "Ошибок по всем заданиям пока нет";
                 } else {
-                    binding.tvQuestion.setText(completed
+                    emptyText = completed
                             ? "Все ошибки по этому заданию отработаны"
-                            : "Ошибок по этому заданию пока нет");
+                            : "Ошибок по этому заданию пока нет";
                 }
             } else {
-                binding.tvQuestion.setText("Вопросы не найдены");
+                emptyText = "Вопросы не найдены";
             }
+            renderQuestionText("empty:" + emptyText, emptyText);
             return;
         }
 
@@ -391,9 +404,19 @@ public class UniversalTaskActivity extends AppCompatActivity {
             binding.tvQuestionTaskLabel.setVisibility(View.GONE);
         }
 
-        binding.tvQuestion.setText(question.text);
+        renderQuestionText("question:" + question.id, question.text);
+    }
+
+    /** Обновляет текст вопроса и запускает анимацию только при смене отображаемого контента. */
+    private void renderQuestionText(String renderKey, String text) {
+        if (renderKey.equals(lastQuestionRenderKey)) {
+            return;
+        }
+        lastQuestionRenderKey = renderKey;
+        binding.tvQuestion.animate().cancel();
+        binding.tvQuestion.setText(text);
         binding.tvQuestion.setAlpha(0f);
-        binding.tvQuestion.animate().alpha(1f).setDuration(500);
+        binding.tvQuestion.animate().alpha(1f).setDuration(500).start();
     }
 
     private boolean isMixTask() {
@@ -482,7 +505,10 @@ public class UniversalTaskActivity extends AppCompatActivity {
     }
 
     private void confirmResetStatistics() {
-        new AlertDialog.Builder(this)
+        if (resetDialog != null) {
+            resetDialog.dismiss();
+        }
+        resetDialog = new AlertDialog.Builder(this)
                 .setTitle("Сбросить статистику?")
                 .setMessage("Будут обнулены освоенные вопросы, точность и активные ошибки "
                         + "по всем заданиям. Отменить это действие нельзя.")
@@ -492,7 +518,9 @@ public class UniversalTaskActivity extends AppCompatActivity {
                     viewModel.resetStatistics();
                     Toast.makeText(this, "Статистика сброшена", Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .create();
+        resetDialog.setOnDismissListener(dialog -> resetDialog = null);
+        resetDialog.show();
     }
 
     private void showRule() {
@@ -500,11 +528,16 @@ public class UniversalTaskActivity extends AppCompatActivity {
         if (question == null) {
             return;
         }
-        new AlertDialog.Builder(this)
+        if (ruleDialog != null) {
+            ruleDialog.dismiss();
+        }
+        ruleDialog = new AlertDialog.Builder(this)
                 .setTitle("Правило")
                 .setMessage(question.rule)
                 .setPositiveButton("Понятно", null)
-                .show();
+                .create();
+        ruleDialog.setOnDismissListener(dialog -> ruleDialog = null);
+        ruleDialog.show();
     }
 
     private int dp(int value) {
@@ -531,6 +564,19 @@ public class UniversalTaskActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         mainHandler.removeCallbacksAndMessages(null);
+        if (ruleDialog != null) {
+            ruleDialog.dismiss();
+            ruleDialog = null;
+        }
+        if (resetDialog != null) {
+            resetDialog.dismiss();
+            resetDialog = null;
+        }
+        if (statsSheet != null) {
+            statsSheet.dismiss();
+            statsSheet = null;
+        }
+        statsSheetBinding = null;
         super.onDestroy();
     }
 }
