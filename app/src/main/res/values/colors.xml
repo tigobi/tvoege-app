@@ -8,6 +8,7 @@
     <color name = "active_text">#FFFFFF</color>
     <color name = "answer_back">#5D4037</color>
     <color name = "answer_text">#FFFFFF</color>
+    <color name = "answer_stroke">#00000000</color>
     <color name ="unActive_back">#E7D1B8</color>
     <color name = "unActive_text">#5D4037</color>
     <color name = "main_text">#212121</color>
