@@ -12,6 +12,8 @@
 google-services.json
 AGENTS.md
 PLAN.md
+*_check.txt
+audit_*.txt
 app/.idea/
 app/local.properties
 gradle/gradle-daemon-jvm.properties
