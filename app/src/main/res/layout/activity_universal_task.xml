@@ -132,22 +132,33 @@
                 android:visibility="gone"
                 tools:text="Задание 13" />
 
-            <TextView
-                android:id="@+id/tvQuestion"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:fontFamily="@font/nunito_semibold"
-                android:gravity="center"
-                android:text="Загрузка..."
-                android:textColor="@color/main_text"
-                android:textSize="28sp" />
+            <ScrollView
+                android:id="@+id/questionScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <TextView
+                    android:id="@+id/tvQuestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_semibold"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Загрузка..."
+                    android:textColor="@color/main_text"
+                    android:textSize="24sp" />
+            </ScrollView>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRule"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:text="ПОДСКАЗКА"
                 android:textColor="@color/unActive_text"
                 app:icon="@android:drawable/ic_menu_info_details"
@@ -186,12 +197,26 @@
         android:id="@+id/btnAnswer3"
         android:layout_width="match_parent"
         android:layout_height="68dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="12dp"
         android:fontFamily="@font/nunito_bold"
         android:textAllCaps="false"
         android:textColor="@color/active_text"
         android:textSize="18sp"
         app:backgroundTint="@color/active_back"
         app:cornerRadius="22dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAnswer4"
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:layout_marginBottom="16dp"
+        android:fontFamily="@font/nunito_bold"
+        android:textAllCaps="false"
+        android:textColor="@color/active_text"
+        android:textSize="18sp"
+        android:visibility="gone"
+        app:backgroundTint="@color/active_back"
+        app:cornerRadius="22dp"
+        tools:visibility="visible" />
 
 </LinearLayout>

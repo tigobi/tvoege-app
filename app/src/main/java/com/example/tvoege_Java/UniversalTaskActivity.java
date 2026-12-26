@@ -75,7 +75,8 @@ public class UniversalTaskActivity extends AppCompatActivity {
         answerButtons = new MaterialButton[]{
                 binding.btnAnswer1,
                 binding.btnAnswer2,
-                binding.btnAnswer3
+                binding.btnAnswer3,
+                binding.btnAnswer4
         };
 
         viewModel = new ViewModelProvider(this).get(TaskViewModel.class);
@@ -143,10 +144,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
         viewModel.getCurrentTaskId().observe(this, taskId -> {
             highlightCurrentTask(taskId);
-            if (taskId != TaskViewModel.TASK_ID_MIX) {
-                // Подпись с номером задания нужна только в миксе.
-                binding.tvQuestionTaskLabel.setVisibility(View.GONE);
-            }
+            renderQuestionLabel();
         });
 
         viewModel.getMistakesMode().observe(this, this::renderMistakesState);
@@ -288,6 +286,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         binding.btnMistakes.setIconTint(ColorStateList.valueOf(foreground));
         binding.btnMistakes.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
         renderMistakesLabel();
+        renderQuestionLabel();
     }
 
     /** Показывает количество активных ошибок прямо на компактной кнопке режима отработки. */
@@ -316,6 +315,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
     private void renderCurrentTaskStats(TaskStats stats) {
         currentStats = stats;
         renderMistakesLabel();
+        renderQuestionLabel();
 
         if (stats == null || stats.totalCount <= 0) {
             binding.tvMasteredCounter.setVisibility(View.GONE);
@@ -335,6 +335,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         setAnswerButtonsEnabled(false);
         boolean isCorrect = selectedButton.getText().toString().equals(question.correctAnswer);
         viewModel.recordAnswer(isCorrect);
+        renderQuestionLabel();
 
         if (isCorrect) {
             selectedButton.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.green)));
@@ -368,10 +369,10 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     private void renderCurrentQuestion() {
         QuestionEntity question = viewModel.getCurrentQuestion();
-        boolean isMix = isMixTask();
         binding.btnRule.setVisibility(question == null ? View.GONE : View.VISIBLE);
+        renderQuestionLabel();
         if (question == null) {
-            binding.tvQuestionTaskLabel.setVisibility(View.GONE);
+            boolean isMix = isMixTask();
             boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
             boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
             String emptyText;
@@ -396,15 +397,38 @@ public class UniversalTaskActivity extends AppCompatActivity {
             return;
         }
 
-        // В миксе полезно видеть, из какого задания пришёл вопрос.
-        if (isMix) {
-            binding.tvQuestionTaskLabel.setText("Задание " + question.taskId);
-            binding.tvQuestionTaskLabel.setVisibility(View.VISIBLE);
+        renderQuestionText("question:" + question.id, question.text);
+    }
+
+    /** Подпись над вопросом: номер задания в миксе и остаток долга в режиме ошибок. */
+    private void renderQuestionLabel() {
+        QuestionEntity question = viewModel.getCurrentQuestion();
+        if (question == null) {
+            binding.tvQuestionTaskLabel.setVisibility(View.GONE);
+            return;
+        }
+        boolean isMix = isMixTask();
+        boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
+        String label;
+        if (isMistakes) {
+            int debt = question.mistakeDebt;
+            if (isMix) {
+                label = debt > 0
+                        ? "Задание " + question.taskId + " • ещё " + debt
+                        : "Задание " + question.taskId + " • ошибка отработана";
+            } else {
+                label = debt > 0
+                        ? "До закрытия ошибки: " + debt
+                        : "Ошибка отработана";
+            }
+        } else if (isMix) {
+            label = "Задание " + question.taskId;
         } else {
             binding.tvQuestionTaskLabel.setVisibility(View.GONE);
+            return;
         }
-
-        renderQuestionText("question:" + question.id, question.text);
+        binding.tvQuestionTaskLabel.setText(label);
+        binding.tvQuestionTaskLabel.setVisibility(View.VISIBLE);
     }
 
     /** Обновляет текст вопроса и запускает анимацию только при смене отображаемого контента. */
@@ -415,6 +439,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         lastQuestionRenderKey = renderKey;
         binding.tvQuestion.animate().cancel();
         binding.tvQuestion.setText(text);
+        binding.questionScroll.scrollTo(0, 0);
         binding.tvQuestion.setAlpha(0f);
         binding.tvQuestion.animate().alpha(1f).setDuration(500).start();
     }
@@ -435,6 +460,31 @@ public class UniversalTaskActivity extends AppCompatActivity {
                 button.setEnabled(true);
             } else {
                 button.setVisibility(View.GONE);
+            }
+        }
+        updateAnswerButtonSpacing();
+    }
+
+    /** Между видимыми вариантами 12dp, после последнего — 16dp до края экрана. */
+    private void updateAnswerButtonSpacing() {
+        for (int i = 0; i < answerButtons.length; i++) {
+            MaterialButton button = answerButtons[i];
+            if (button.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            boolean isLastVisible = true;
+            for (int j = i + 1; j < answerButtons.length; j++) {
+                if (answerButtons[j].getVisibility() == View.VISIBLE) {
+                    isLastVisible = false;
+                    break;
+                }
+            }
+            ViewGroup.MarginLayoutParams params =
+                    (ViewGroup.MarginLayoutParams) button.getLayoutParams();
+            int desiredMargin = dp(isLastVisible ? 16 : 12);
+            if (params.bottomMargin != desiredMargin) {
+                params.bottomMargin = desiredMargin;
+                button.setLayoutParams(params);
             }
         }
     }
@@ -500,6 +550,13 @@ public class UniversalTaskActivity extends AppCompatActivity {
                     ? "Точность: " + item.getAccuracyPercent() + "%"
                     : "Точность: —");
             row.tvStatsMistakes.setText("Активных ошибок: " + item.mistakesCount);
+            row.getRoot().setOnClickListener(v -> {
+                BottomSheetDialog sheet = statsSheet;
+                if (sheet != null) {
+                    sheet.dismiss();
+                }
+                navigateTo(item.taskId);
+            });
             container.addView(row.getRoot());
         }
     }

@@ -64,10 +64,10 @@ public class QuestionsJsonTest {
 
             assertTrue("Вопрос #" + i + " должен иметь хотя бы один неверный ответ",
                     wrong.length() >= 1);
-            assertTrue("Вопрос #" + i + " должен иметь не больше двух неверных ответов",
-                    wrong.length() <= 2);
-            assertTrue("Вопрос #" + i + " должен содержать не больше 3 вариантов",
-                    wrong.length() + 1 <= 3);
+            assertTrue("Вопрос #" + i + " должен иметь не больше трёх неверных ответов",
+                    wrong.length() <= 3);
+            assertTrue("Вопрос #" + i + " должен содержать не больше 4 вариантов",
+                    wrong.length() + 1 <= 4);
 
             Set<String> options = new HashSet<>();
             options.add(correct);
