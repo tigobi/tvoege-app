@@ -25,6 +25,26 @@
         android:textColor="@color/main_text"
         android:textSize="15sp" />
 
+    <TextView
+        android:id="@+id/tvDailyProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/nunito_semibold"
+        android:textColor="@color/main_text"
+        android:textSize="15sp" />
+
+    <ProgressBar
+        android:id="@+id/pbDailyGoal"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="4dp"
+        android:max="15"
+        android:progress="0"
+        android:progressBackgroundTint="@color/unActive_back"
+        android:progressTint="@color/active_back" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

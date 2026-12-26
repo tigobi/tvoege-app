@@ -30,6 +30,12 @@ public class TaskViewModel extends AndroidViewModel {
 
     private final QuestionRepository repository;
     private final AnswerAttemptTracker attemptTracker = new AnswerAttemptTracker();
+    private final DailyProgressStore dailyProgressStore;
+    private DailyProgressTracker.Snapshot savedDailyProgress;
+    private final MutableLiveData<DailyProgressTracker.Snapshot> dailyProgress =
+            new MutableLiveData<>(DailyProgressTracker.Snapshot.empty());
+    private final MutableLiveData<Boolean> dailyGoalReachedEvent =
+            new MutableLiveData<>(false);
 
     private final MutableLiveData<Integer> currentTaskId = new MutableLiveData<>();
     private final MutableLiveData<List<QuestionEntity>> questions =
@@ -54,6 +60,10 @@ public class TaskViewModel extends AndroidViewModel {
     public TaskViewModel(@NonNull Application application) {
         super(application);
         repository = new QuestionRepository(application);
+        dailyProgressStore = new DailyProgressStore(application);
+        savedDailyProgress = dailyProgressStore.load();
+        dailyProgress.setValue(DailyProgressTracker.viewForDay(
+                savedDailyProgress, DailyProgressTracker.todayEpochDay()));
         repository.getTaskIds(taskIds -> {
             List<Integer> safeTaskIds = taskIds == null
                     ? Collections.emptyList()
@@ -108,6 +118,27 @@ public class TaskViewModel extends AndroidViewModel {
     /** Статистика по всем заданиям из БД (для экрана сводки). */
     public LiveData<List<TaskStats>> getAllTasksStats() {
         return allTasksStats;
+    }
+
+    /** Текущий прогресс дневной цели и серии для экрана статистики. */
+    public LiveData<DailyProgressTracker.Snapshot> getDailyProgress() {
+        return dailyProgress;
+    }
+
+    /** Разовое событие: дневная цель только что достигнута. */
+    public LiveData<Boolean> getDailyGoalReachedEvent() {
+        return dailyGoalReachedEvent;
+    }
+
+    /** Помечает событие достижения цели обработанным. */
+    public void consumeDailyGoalEvent() {
+        dailyGoalReachedEvent.setValue(false);
+    }
+
+    /** Обновляет отображаемый прогресс дня (например, при открытии сводки после полуночи). */
+    public void refreshDailyProgressForToday() {
+        dailyProgress.setValue(DailyProgressTracker.viewForDay(
+                savedDailyProgress, DailyProgressTracker.todayEpochDay()));
     }
 
     /**
@@ -203,6 +234,7 @@ public class TaskViewModel extends AndroidViewModel {
         }
         // Держим «долг» в памяти синхронно с БД, чтобы список ошибок
         // и подсказка о долге обновлялись сразу после ответа.
+        recordDailyProgress();
         question.mistakeDebt = AnswerAttemptTracker.applyDebt(question.mistakeDebt, outcome);
         repository.recordAnswer(question.id,
                 outcome == AnswerAttemptTracker.Outcome.RECORD_CORRECT);
@@ -226,11 +258,28 @@ public class TaskViewModel extends AndroidViewModel {
         repository.getAllTasksStats(allTasksStats::setValue);
     }
 
+    /** Учитывает зачтённую попытку в дневной цели и серии. */
+    private void recordDailyProgress() {
+        long today = DailyProgressTracker.todayEpochDay();
+        DailyProgressTracker.Result result =
+                DailyProgressTracker.recordCleanAnswer(savedDailyProgress, today);
+        savedDailyProgress = result.snapshot;
+        dailyProgressStore.save(savedDailyProgress);
+        dailyProgress.setValue(DailyProgressTracker.viewForDay(savedDailyProgress, today));
+        if (result.goalJustReached) {
+            dailyGoalReachedEvent.setValue(true);
+        }
+    }
+
     /**
      * Сбрасывает весь прогресс ответов и перезагружает текущий список вопросов,
      * чтобы режим «Работа над ошибками» сразу опустел.
      */
     public void resetStatistics() {
+        dailyProgressStore.reset();
+        savedDailyProgress = DailyProgressTracker.Snapshot.empty();
+        dailyProgress.setValue(DailyProgressTracker.Snapshot.empty());
+        dailyGoalReachedEvent.setValue(false);
         repository.resetAllStats(ignored -> {
             Integer taskId = currentTaskId.getValue();
             if (taskId == null) {

@@ -160,6 +160,14 @@ public class UniversalTaskActivity extends AppCompatActivity {
         viewModel.getCurrentOptions().observe(this, this::renderOptions);
 
         viewModel.getCurrentTaskStats().observe(this, this::renderCurrentTaskStats);
+        viewModel.getDailyProgress().observe(this, this::renderDailyProgress);
+        viewModel.getDailyGoalReachedEvent().observe(this, reached -> {
+            if (Boolean.TRUE.equals(reached)) {
+                Toast.makeText(this, R.string.toast_daily_goal_reached,
+                        Toast.LENGTH_SHORT).show();
+                viewModel.consumeDailyGoalEvent();
+            }
+        });
         viewModel.getAllTasksStats().observe(this, stats -> {
             if (statsSheetBinding != null) {
                 renderStatistics(stats);
@@ -502,6 +510,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         }
         viewModel.refreshCurrentTaskStats();
         viewModel.refreshAllTasksStats();
+        viewModel.refreshDailyProgressForToday();
 
         statsSheetBinding = DialogStatisticsBinding.inflate(getLayoutInflater());
         statsSheet = new BottomSheetDialog(this);
@@ -514,6 +523,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         });
 
         renderStatistics(viewModel.getAllTasksStats().getValue());
+        renderDailyProgress(viewModel.getDailyProgress().getValue());
         statsSheet.show();
     }
 
@@ -545,6 +555,24 @@ public class UniversalTaskActivity extends AppCompatActivity {
                     ThemePreferences.saveMode(this, selectedMode);
                     AppCompatDelegate.setDefaultNightMode(selectedMode);
                 });
+    }
+
+    private void renderDailyProgress(DailyProgressTracker.Snapshot snapshot) {
+        if (statsSheetBinding == null) {
+            return;
+        }
+        DailyProgressTracker.Snapshot safe = snapshot == null
+                ? DailyProgressTracker.Snapshot.empty()
+                : snapshot;
+        int today = Math.min(safe.todayCount, DailyProgressTracker.DAILY_GOAL);
+        statsSheetBinding.tvDailyProgress.setText(getString(
+                R.string.daily_progress_summary,
+                today,
+                DailyProgressTracker.DAILY_GOAL,
+                safe.currentStreak,
+                safe.bestStreak));
+        statsSheetBinding.pbDailyGoal.setMax(DailyProgressTracker.DAILY_GOAL);
+        statsSheetBinding.pbDailyGoal.setProgress(today);
     }
 
     private void renderStatistics(List<TaskStats> stats) {

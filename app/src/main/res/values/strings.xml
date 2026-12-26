@@ -19,6 +19,8 @@
     <string name="toast_author">Сделал Тихон</string>
     <string name="toast_feedback_unavailable">Не удалось открыть форму отзыва</string>
     <string name="toast_stats_reset">Статистика сброшена</string>
+    <string name="toast_daily_goal_reached">Дневная цель выполнена!</string>
+    <string name="daily_progress_summary">Сегодня: %1$d / %2$d • Серия: %3$d дн. • Рекорд: %4$d</string>
 
     <string name="mistakes_state_on">включена</string>
     <string name="mistakes_state_off">выключена</string>
@@ -50,7 +52,7 @@
     <string name="stats_task_title">Задание %1$d</string>
 
     <string name="reset_dialog_title">Сбросить статистику?</string>
-    <string name="reset_dialog_message">Будут обнулены освоенные вопросы, точность и активные ошибки по всем заданиям. Отменить это действие нельзя.</string>
+    <string name="reset_dialog_message">Будут обнулены освоенные вопросы, точность, активные ошибки, дневная цель и серия. Отменить это действие нельзя.</string>
     <string name="reset_dialog_cancel">Отмена</string>
     <string name="reset_dialog_confirm">Сбросить</string>
 
