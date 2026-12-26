@@ -212,8 +212,6 @@
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
             app:backgroundTint="@color/answer_back"
-            app:strokeColor="@color/answer_stroke"
-            app:strokeWidth="1dp"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -233,8 +231,6 @@
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
             app:backgroundTint="@color/answer_back"
-            app:strokeColor="@color/answer_stroke"
-            app:strokeWidth="1dp"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -254,8 +250,6 @@
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
             app:backgroundTint="@color/answer_back"
-            app:strokeColor="@color/answer_stroke"
-            app:strokeWidth="1dp"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -275,8 +269,6 @@
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
             app:backgroundTint="@color/answer_back"
-            app:strokeColor="@color/answer_stroke"
-            app:strokeWidth="1dp"
             app:cornerRadius="22dp"
             tools:visibility="visible" />
     </LinearLayout>
