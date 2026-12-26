@@ -11,3 +11,7 @@
 *.keystore
 google-services.json
 AGENTS.md
+PLAN.md
+app/.idea/
+app/local.properties
+gradle/gradle-daemon-jvm.properties
