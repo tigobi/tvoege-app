@@ -3,11 +3,11 @@ package com.example.tvoege_Java;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -153,7 +153,10 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
         viewModel.getQuestions().observe(this, questions -> renderCurrentQuestion());
         viewModel.getCurrentIndex().observe(this, index -> renderCurrentQuestion());
-        viewModel.getLoading().observe(this, loading -> renderCurrentQuestion());
+        viewModel.getLoading().observe(this, loading -> {
+            renderCurrentQuestion();
+            renderOptions(viewModel.getCurrentOptions().getValue());
+        });
         viewModel.getCurrentOptions().observe(this, this::renderOptions);
 
         viewModel.getCurrentTaskStats().observe(this, this::renderCurrentTaskStats);
@@ -278,7 +281,6 @@ public class UniversalTaskActivity extends AppCompatActivity {
                 active ? R.color.active_back : R.color.unActive_back)));
         binding.btnMistakes.setTextColor(foreground);
         binding.btnMistakes.setIconTint(ColorStateList.valueOf(foreground));
-        binding.btnMistakes.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
         renderMistakesLabel();
         renderQuestionLabel();
     }
@@ -314,7 +316,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         renderQuestionLabel();
 
         if (stats == null || stats.totalCount <= 0) {
-            binding.tvMasteredCounter.setVisibility(View.GONE);
+            binding.tvMasteredCounter.setVisibility(View.INVISIBLE);
             return;
         }
 
@@ -366,16 +368,20 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     private void renderCurrentQuestion() {
         QuestionEntity question = viewModel.getCurrentQuestion();
-        binding.btnRule.setVisibility(question == null ? View.GONE : View.VISIBLE);
+        boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        boolean showQuestion = question != null && !isLoading;
+        binding.btnRule.setVisibility(showQuestion ? View.VISIBLE : View.GONE);
         renderQuestionLabel();
-        if (question == null) {
+        if (!showQuestion) {
+            if (isLoading) {
+                String loadingText = getString(R.string.question_loading);
+                renderQuestionText("empty:" + loadingText, loadingText, 22f);
+                return;
+            }
             boolean isMix = isMixTask();
-            boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
             boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
             String emptyText;
-            if (isLoading) {
-                emptyText = getString(R.string.question_loading);
-            } else if (isMistakes) {
+            if (isMistakes) {
                 boolean completed = Boolean.TRUE.equals(
                         viewModel.getMistakesCompleted().getValue());
                 if (isMix) {
@@ -390,17 +396,34 @@ public class UniversalTaskActivity extends AppCompatActivity {
             } else {
                 emptyText = getString(R.string.questions_not_found);
             }
-            renderQuestionText("empty:" + emptyText, emptyText);
+            renderQuestionText("empty:" + emptyText, emptyText, 22f);
             return;
         }
 
-        renderQuestionText("question:" + question.id, question.text);
+        renderQuestionText("question:" + question.id, question.text,
+                questionTextSizeSp(question.text));
+    }
+
+    /** Чем длиннее формулировка, тем меньше кегль, чтобы текст оставался читаемым. */
+    private float questionTextSizeSp(String text) {
+        int length = text == null ? 0 : text.length();
+        if (length <= 24) {
+            return 34f;
+        }
+        if (length <= 55) {
+            return 28f;
+        }
+        if (length <= 110) {
+            return 24f;
+        }
+        return 20f;
     }
 
     /** Подпись над вопросом: номер задания в миксе и остаток долга в режиме ошибок. */
     private void renderQuestionLabel() {
         QuestionEntity question = viewModel.getCurrentQuestion();
-        if (question == null) {
+        boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        if (question == null || isLoading) {
             binding.tvQuestionTaskLabel.setVisibility(View.GONE);
             return;
         }
@@ -429,13 +452,14 @@ public class UniversalTaskActivity extends AppCompatActivity {
     }
 
     /** Обновляет текст вопроса и запускает анимацию только при смене отображаемого контента. */
-    private void renderQuestionText(String renderKey, String text) {
+    private void renderQuestionText(String renderKey, String text, float textSizeSp) {
         if (renderKey.equals(lastQuestionRenderKey)) {
             return;
         }
         lastQuestionRenderKey = renderKey;
         binding.tvQuestion.animate().cancel();
         binding.tvQuestion.setText(text);
+        binding.tvQuestion.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp);
         binding.questionScroll.scrollTo(0, 0);
         binding.tvQuestion.setAlpha(0f);
         binding.tvQuestion.animate().alpha(1f).setDuration(500).start();
@@ -447,41 +471,27 @@ public class UniversalTaskActivity extends AppCompatActivity {
     }
 
     private void renderOptions(List<String> options) {
+        boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        int optionCount = options == null ? 0 : options.size();
         for (int i = 0; i < answerButtons.length; i++) {
             MaterialButton button = answerButtons[i];
-            if (options != null && i < options.size()) {
+            if (i < optionCount) {
                 button.setText(options.get(i));
                 button.setBackgroundTintList(
                         ColorStateList.valueOf(getColor(R.color.active_back)));
-                button.setVisibility(View.VISIBLE);
-                button.setEnabled(true);
-            } else {
-                button.setVisibility(View.GONE);
-            }
-        }
-        updateAnswerButtonSpacing();
-    }
-
-    /** Между видимыми вариантами 12dp, после последнего — 16dp до края экрана. */
-    private void updateAnswerButtonSpacing() {
-        for (int i = 0; i < answerButtons.length; i++) {
-            MaterialButton button = answerButtons[i];
-            if (button.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-            boolean isLastVisible = true;
-            for (int j = i + 1; j < answerButtons.length; j++) {
-                if (answerButtons[j].getVisibility() == View.VISIBLE) {
-                    isLastVisible = false;
-                    break;
+                if (loading) {
+                    // Во время загрузки сохраняем место и текст кнопок, но не даём нажать.
+                    button.setVisibility(View.INVISIBLE);
+                    button.setEnabled(false);
+                } else {
+                    button.setVisibility(View.VISIBLE);
+                    button.setEnabled(true);
                 }
-            }
-            ViewGroup.MarginLayoutParams params =
-                    (ViewGroup.MarginLayoutParams) button.getLayoutParams();
-            int desiredMargin = dp(isLastVisible ? 16 : 12);
-            if (params.bottomMargin != desiredMargin) {
-                params.bottomMargin = desiredMargin;
-                button.setLayoutParams(params);
+            } else {
+                if (!loading) {
+                    button.setVisibility(View.GONE);
+                }
+                button.setEnabled(false);
             }
         }
     }

@@ -306,8 +306,15 @@ public class TaskViewModel extends AndroidViewModel {
             List<QuestionEntity> safeList = loaded == null ? Collections.emptyList() : loaded;
             questions.setValue(safeList);
             currentIndex.setValue(0);
-            updateOptions(safeList, 0);
-            loading.setValue(false);
+            if (safeList.isEmpty()) {
+                // При пустом списке сначала выключаем загрузку, чтобы не очищать
+                // варианты ответа, пока индикатор ещё показан.
+                loading.setValue(false);
+                updateOptions(safeList, 0);
+            } else {
+                updateOptions(safeList, 0);
+                loading.setValue(false);
+            }
         };
         if (mode == Mode.MISTAKES) {
             repository.getMistakesForTask(taskId, callback);

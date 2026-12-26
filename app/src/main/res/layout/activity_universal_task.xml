@@ -31,6 +31,7 @@
             android:paddingEnd="10dp"
             android:textColor="@color/unActive_text"
             android:textSize="16sp"
+            android:textStyle="bold"
             app:backgroundTint="@color/unActive_back"
             app:cornerRadius="20dp"
             app:icon="@drawable/ic_repeat"
@@ -44,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="sans-serif-medium"
             android:text="@string/logo_text"
             android:textColor="@color/active_back"
             android:textSize="32sp"
@@ -101,8 +102,9 @@
         android:fontFamily="@font/nunito_bold"
         android:gravity="center"
         android:textColor="@color/active_back"
-        android:textSize="16sp"
-        android:visibility="gone"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:visibility="invisible"
         tools:text="2 / 78" />
 
     <androidx.cardview.widget.CardView
@@ -125,10 +127,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:fontFamily="@font/nunito_semibold"
+                android:fontFamily="@font/nunito_bold"
                 android:gravity="center"
                 android:textColor="@color/unActive_text"
-                android:textSize="14sp"
+                android:textSize="16sp"
+                android:textStyle="bold"
                 android:visibility="gone"
                 tools:text="Задание 13" />
 
@@ -145,12 +148,13 @@
                     android:id="@+id/tvQuestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/nunito_semibold"
+                    android:fontFamily="@font/nunito_bold"
                     android:gravity="center"
-                    android:lineSpacingExtra="2dp"
+                    android:lineSpacingMultiplier="1.15"
                     android:text="@string/question_loading"
                     android:textColor="@color/main_text"
-                    android:textSize="24sp" />
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
             </ScrollView>
 
             <com.google.android.material.button.MaterialButton
@@ -159,8 +163,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:fontFamily="@font/nunito_bold"
                 android:text="@string/btn_rule"
                 android:textColor="@color/unActive_text"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 app:icon="@android:drawable/ic_menu_info_details"
                 app:iconTint="@color/unActive_text" />
         </LinearLayout>
@@ -170,53 +177,90 @@
         android:layout_width="match_parent"
         android:layout_height="20dp" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnAnswer1"
+    <LinearLayout
+        android:id="@+id/answersContainer"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginBottom="12dp"
-        android:fontFamily="@font/nunito_bold"
-        android:textAllCaps="false"
-        android:textColor="@color/active_text"
-        android:textSize="18sp"
-        app:backgroundTint="@color/active_back"
-        app:cornerRadius="22dp" />
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnAnswer2"
-        android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginBottom="12dp"
-        android:fontFamily="@font/nunito_bold"
-        android:textAllCaps="false"
-        android:textColor="@color/active_text"
-        android:textSize="18sp"
-        app:backgroundTint="@color/active_back"
-        app:cornerRadius="22dp" />
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:minHeight="228dp"
+        android:orientation="vertical">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnAnswer3"
-        android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginBottom="12dp"
-        android:fontFamily="@font/nunito_bold"
-        android:textAllCaps="false"
-        android:textColor="@color/active_text"
-        android:textSize="18sp"
-        app:backgroundTint="@color/active_back"
-        app:cornerRadius="22dp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnswer1"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="@font/nunito_bold"
+            android:maxLines="2"
+            android:textAllCaps="false"
+            android:textColor="@color/active_text"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:autoSizeMaxTextSize="20sp"
+            app:autoSizeMinTextSize="14sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
+            app:backgroundTint="@color/active_back"
+            app:cornerRadius="22dp" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnAnswer4"
-        android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginBottom="16dp"
-        android:fontFamily="@font/nunito_bold"
-        android:textAllCaps="false"
-        android:textColor="@color/active_text"
-        android:textSize="18sp"
-        android:visibility="gone"
-        app:backgroundTint="@color/active_back"
-        app:cornerRadius="22dp"
-        tools:visibility="visible" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnswer2"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="@font/nunito_bold"
+            android:maxLines="2"
+            android:textAllCaps="false"
+            android:textColor="@color/active_text"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:autoSizeMaxTextSize="20sp"
+            app:autoSizeMinTextSize="14sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
+            app:backgroundTint="@color/active_back"
+            app:cornerRadius="22dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnswer3"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="@font/nunito_bold"
+            android:maxLines="2"
+            android:textAllCaps="false"
+            android:textColor="@color/active_text"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:autoSizeMaxTextSize="20sp"
+            app:autoSizeMinTextSize="14sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
+            app:backgroundTint="@color/active_back"
+            app:cornerRadius="22dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnswer4"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="@font/nunito_bold"
+            android:maxLines="2"
+            android:textAllCaps="false"
+            android:textColor="@color/active_text"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:autoSizeMaxTextSize="20sp"
+            app:autoSizeMinTextSize="14sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
+            app:backgroundTint="@color/active_back"
+            app:cornerRadius="22dp"
+            tools:visibility="visible" />
+    </LinearLayout>
 
 </LinearLayout>
