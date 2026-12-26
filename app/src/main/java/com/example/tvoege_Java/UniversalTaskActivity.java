@@ -349,7 +349,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
             mainHandler.postDelayed(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     selectedButton.setBackgroundTintList(
-                            ColorStateList.valueOf(getColor(R.color.active_back)));
+                            ColorStateList.valueOf(getColor(R.color.answer_back)));
                 }
                 viewModel.nextQuestion();
             }, 400);
@@ -361,7 +361,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
                     return;
                 }
                 selectedButton.setBackgroundTintList(
-                        ColorStateList.valueOf(getColor(R.color.active_back)));
+                        ColorStateList.valueOf(getColor(R.color.answer_back)));
                 setAnswerButtonsEnabled(true);
                 showRule();
             }, 400);
@@ -486,7 +486,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
             if (i < optionCount) {
                 button.setText(options.get(i));
                 button.setBackgroundTintList(
-                        ColorStateList.valueOf(getColor(R.color.active_back)));
+                        ColorStateList.valueOf(getColor(R.color.answer_back)));
                 if (loading) {
                     // Во время загрузки сохраняем место и текст кнопок, но не даём нажать.
                     button.setVisibility(View.INVISIBLE);

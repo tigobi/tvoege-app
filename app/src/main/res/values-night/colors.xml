@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background_col">#181412</color>
-    <color name="task_background">#251F1B</color>
-    <color name="main_text">#F3E9DF</color>
-    <color name="active_back">#E5A970</color>
-    <color name="active_text">#1E1612</color>
-    <color name="unActive_back">#332B26</color>
-    <color name="unActive_text">#C9B9AC</color>
-    <color name="green">#43A047</color>
-    <color name="red">#E55353</color>
+    <color name="background_col">#1E1B18</color>
+    <color name="task_background">#2B2622</color>
+    <color name="main_text">#EFE6DC</color>
+    <color name="answer_back">#3A322C</color>
+    <color name="answer_text">#F2E9DF</color>
+    <color name="active_back">#C99A6E</color>
+    <color name="active_text">#1E1915</color>
+    <color name="unActive_back">#2D2723</color>
+    <color name="unActive_text">#B5A69A</color>
+    <color name="green">#3D8B40</color>
+    <color name="red">#C94A4A</color>
 </resources>

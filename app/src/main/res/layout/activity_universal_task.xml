@@ -203,7 +203,7 @@
             android:fontFamily="@font/nunito_bold"
             android:maxLines="2"
             android:textAllCaps="false"
-            android:textColor="@color/active_text"
+            android:textColor="@color/answer_text"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -211,7 +211,7 @@
             app:autoSizeMinTextSize="14sp"
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
-            app:backgroundTint="@color/active_back"
+            app:backgroundTint="@color/answer_back"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -222,7 +222,7 @@
             android:fontFamily="@font/nunito_bold"
             android:maxLines="2"
             android:textAllCaps="false"
-            android:textColor="@color/active_text"
+            android:textColor="@color/answer_text"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -230,7 +230,7 @@
             app:autoSizeMinTextSize="14sp"
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
-            app:backgroundTint="@color/active_back"
+            app:backgroundTint="@color/answer_back"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -241,7 +241,7 @@
             android:fontFamily="@font/nunito_bold"
             android:maxLines="2"
             android:textAllCaps="false"
-            android:textColor="@color/active_text"
+            android:textColor="@color/answer_text"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -249,7 +249,7 @@
             app:autoSizeMinTextSize="14sp"
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
-            app:backgroundTint="@color/active_back"
+            app:backgroundTint="@color/answer_back"
             app:cornerRadius="22dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -260,7 +260,7 @@
             android:fontFamily="@font/nunito_bold"
             android:maxLines="2"
             android:textAllCaps="false"
-            android:textColor="@color/active_text"
+            android:textColor="@color/answer_text"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -268,7 +268,7 @@
             app:autoSizeMinTextSize="14sp"
             app:autoSizeStepGranularity="1sp"
             app:autoSizeTextType="uniform"
-            app:backgroundTint="@color/active_back"
+            app:backgroundTint="@color/answer_back"
             app:cornerRadius="22dp"
             tools:visibility="visible" />
     </LinearLayout>
