@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background_col">#181412</color>
+    <color name="task_background">#251F1B</color>
+    <color name="main_text">#F3E9DF</color>
+    <color name="active_back">#E5A970</color>
+    <color name="active_text">#1E1612</color>
+    <color name="unActive_back">#332B26</color>
+    <color name="unActive_text">#C9B9AC</color>
+    <color name="green">#43A047</color>
+    <color name="red">#E55353</color>
+</resources>

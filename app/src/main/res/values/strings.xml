@@ -11,6 +11,9 @@
 
     <string name="stats_title">Статистика</string>
     <string name="stats_reset">Сбросить статистику</string>
+    <string name="theme_mode_auto">Авто</string>
+    <string name="theme_mode_light">Светлая</string>
+    <string name="theme_mode_dark">Тёмная</string>
 
     <string name="task_mix">Микс</string>
     <string name="toast_author">Сделал Тихон</string>

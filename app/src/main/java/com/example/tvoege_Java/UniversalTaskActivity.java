@@ -67,7 +67,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        AppCompatDelegate.setDefaultNightMode(ThemePreferences.getSavedMode(this));
         super.onCreate(savedInstanceState);
         binding = ActivityUniversalTaskBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -506,6 +506,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         statsSheetBinding = DialogStatisticsBinding.inflate(getLayoutInflater());
         statsSheet = new BottomSheetDialog(this);
         statsSheet.setContentView(statsSheetBinding.getRoot());
+        setupThemeToggle();
         statsSheetBinding.btnResetStats.setOnClickListener(v -> confirmResetStatistics());
         statsSheet.setOnDismissListener(dialog -> {
             statsSheet = null;
@@ -514,6 +515,36 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
         renderStatistics(viewModel.getAllTasksStats().getValue());
         statsSheet.show();
+    }
+
+    private void setupThemeToggle() {
+        if (statsSheetBinding == null) {
+            return;
+        }
+        int savedMode = ThemePreferences.getSavedMode(this);
+        int checkedId = R.id.btnThemeAuto;
+        if (savedMode == ThemePreferences.MODE_NIGHT_NO) {
+            checkedId = R.id.btnThemeLight;
+        } else if (savedMode == ThemePreferences.MODE_NIGHT_YES) {
+            checkedId = R.id.btnThemeDark;
+        }
+        statsSheetBinding.themeToggleGroup.check(checkedId);
+        statsSheetBinding.themeToggleGroup.addOnButtonCheckedListener(
+                (group, buttonId, isChecked) -> {
+                    if (!isChecked) {
+                        return;
+                    }
+                    int selectedMode;
+                    if (buttonId == R.id.btnThemeLight) {
+                        selectedMode = ThemePreferences.MODE_NIGHT_NO;
+                    } else if (buttonId == R.id.btnThemeDark) {
+                        selectedMode = ThemePreferences.MODE_NIGHT_YES;
+                    } else {
+                        selectedMode = ThemePreferences.MODE_FOLLOW_SYSTEM;
+                    }
+                    ThemePreferences.saveMode(this, selectedMode);
+                    AppCompatDelegate.setDefaultNightMode(selectedMode);
+                });
     }
 
     private void renderStatistics(List<TaskStats> stats) {
