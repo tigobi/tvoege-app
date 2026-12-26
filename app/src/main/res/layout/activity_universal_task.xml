@@ -21,7 +21,7 @@
             android:layout_height="40dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:contentDescription="Работа над ошибками"
+            android:contentDescription="@string/content_desc_mistakes_default"
             android:fontFamily="@font/nunito_bold"
             android:gravity="center"
             android:insetBottom="0dp"
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:fontFamily="@font/roboto_medium"
-            android:text="Tvoege"
+            android:text="@string/logo_text"
             android:textColor="@color/active_back"
             android:textSize="32sp"
             android:textStyle="bold" />
@@ -58,7 +58,7 @@
             android:layout_marginEnd="8dp"
             android:layout_toStartOf="@id/btnFeedback"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Статистика"
+            android:contentDescription="@string/content_desc_stats"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_stats"
             app:tint="@color/active_back" />
@@ -70,7 +70,7 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Оценить приложение"
+            android:contentDescription="@string/content_desc_feedback"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_feedback"
             app:tint="@color/active_back" />
@@ -148,7 +148,7 @@
                     android:fontFamily="@font/nunito_semibold"
                     android:gravity="center"
                     android:lineSpacingExtra="2dp"
-                    android:text="Загрузка..."
+                    android:text="@string/question_loading"
                     android:textColor="@color/main_text"
                     android:textSize="24sp" />
             </ScrollView>
@@ -159,7 +159,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="ПОДСКАЗКА"
+                android:text="@string/btn_rule"
                 android:textColor="@color/unActive_text"
                 app:icon="@android:drawable/ic_menu_info_details"
                 app:iconTint="@color/unActive_text" />

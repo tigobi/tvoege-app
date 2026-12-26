@@ -96,13 +96,13 @@ public class UniversalTaskActivity extends AppCompatActivity {
                         Intent.ACTION_VIEW,
                         Uri.parse("https://forms.yandex.ru/u/69a46131eb61465caad99bec")));
             } catch (ActivityNotFoundException e) {
-                Toast.makeText(this, "Не удалось открыть форму отзыва",
+                Toast.makeText(this, R.string.toast_feedback_unavailable,
                         Toast.LENGTH_SHORT).show();
             }
         });
         binding.btnStats.setOnClickListener(v -> showStatistics());
         binding.tvLogo.setOnClickListener(v ->
-                Toast.makeText(this, "Сделал Тихон", Toast.LENGTH_SHORT).show());
+                Toast.makeText(this, R.string.toast_author, Toast.LENGTH_SHORT).show());
         binding.btnMistakes.setOnClickListener(v -> {
             mainHandler.removeCallbacksAndMessages(null);
             viewModel.toggleMistakesMode();
@@ -216,18 +216,12 @@ public class UniversalTaskActivity extends AppCompatActivity {
                     getLayoutInflater(), binding.taskButtonsContainer, false);
             MaterialButton button = item.getRoot();
             button.setText(taskId == TaskViewModel.TASK_ID_MIX
-                    ? "Микс"
+                    ? getString(R.string.task_mix)
                     : String.valueOf(taskId));
 
             ViewGroup.MarginLayoutParams params =
                     (ViewGroup.MarginLayoutParams) button.getLayoutParams();
-            params.width = ViewGroup.LayoutParams.WRAP_CONTENT;
             params.setMarginEnd(i == navigation.size() - 1 ? 0 : dp(8));
-            if (params instanceof LinearLayout.LayoutParams) {
-                // В горизонтальном скролле кнопки должны сохранять естественную ширину,
-                // иначе при большом числе заданий они сжимаются под ширину экрана.
-                ((LinearLayout.LayoutParams) params).weight = 0f;
-            }
             button.setLayoutParams(params);
 
             button.setOnClickListener(v -> navigateTo(taskId));
@@ -301,15 +295,17 @@ public class UniversalTaskActivity extends AppCompatActivity {
             binding.btnMistakes.setIconPadding(0);
             binding.btnMistakes.setPadding(dp(10), 0, dp(10), 0);
         }
-        String state = mistakesModeActive ? "включена" : "выключена";
+        String state = getString(mistakesModeActive
+                ? R.string.mistakes_state_on
+                : R.string.mistakes_state_off);
         String count = mistakes > 0
-                ? "активных ошибок " + mistakes
-                : "активных ошибок нет";
-        String action = mistakesModeActive
-                ? "Нажмите, чтобы выключить"
-                : "Нажмите, чтобы включить";
-        binding.btnMistakes.setContentDescription(
-                "Работа над ошибками " + state + ": " + count + ". " + action);
+                ? getString(R.string.mistakes_count_some, mistakes)
+                : getString(R.string.mistakes_count_none);
+        String action = getString(mistakesModeActive
+                ? R.string.mistakes_action_disable
+                : R.string.mistakes_action_enable);
+        binding.btnMistakes.setContentDescription(getString(
+                R.string.mistakes_content_description, state, count, action));
     }
 
     private void renderCurrentTaskStats(TaskStats stats) {
@@ -322,7 +318,8 @@ public class UniversalTaskActivity extends AppCompatActivity {
             return;
         }
 
-        binding.tvMasteredCounter.setText(stats.masteredCount + " / " + stats.totalCount);
+        binding.tvMasteredCounter.setText(getString(
+                R.string.mastered_counter, stats.masteredCount, stats.totalCount));
         binding.tvMasteredCounter.setVisibility(View.VISIBLE);
     }
 
@@ -377,21 +374,21 @@ public class UniversalTaskActivity extends AppCompatActivity {
             boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
             String emptyText;
             if (isLoading) {
-                emptyText = "Загрузка...";
+                emptyText = getString(R.string.question_loading);
             } else if (isMistakes) {
                 boolean completed = Boolean.TRUE.equals(
                         viewModel.getMistakesCompleted().getValue());
                 if (isMix) {
-                    emptyText = completed
-                            ? "Все ошибки по всем заданиям отработаны"
-                            : "Ошибок по всем заданиям пока нет";
+                    emptyText = getString(completed
+                            ? R.string.mistakes_empty_mix_completed
+                            : R.string.mistakes_empty_mix_none);
                 } else {
-                    emptyText = completed
-                            ? "Все ошибки по этому заданию отработаны"
-                            : "Ошибок по этому заданию пока нет";
+                    emptyText = getString(completed
+                            ? R.string.mistakes_empty_task_completed
+                            : R.string.mistakes_empty_task_none);
                 }
             } else {
-                emptyText = "Вопросы не найдены";
+                emptyText = getString(R.string.questions_not_found);
             }
             renderQuestionText("empty:" + emptyText, emptyText);
             return;
@@ -414,15 +411,15 @@ public class UniversalTaskActivity extends AppCompatActivity {
             int debt = question.mistakeDebt;
             if (isMix) {
                 label = debt > 0
-                        ? "Задание " + question.taskId + " • ещё " + debt
-                        : "Задание " + question.taskId + " • ошибка отработана";
+                        ? getString(R.string.question_task_debt_label, question.taskId, debt)
+                        : getString(R.string.question_task_debt_completed, question.taskId);
             } else {
                 label = debt > 0
-                        ? "До закрытия ошибки: " + debt
-                        : "Ошибка отработана";
+                        ? getString(R.string.question_debt_label, debt)
+                        : getString(R.string.question_debt_completed);
             }
         } else if (isMix) {
-            label = "Задание " + question.taskId;
+            label = getString(R.string.question_task_label, question.taskId);
         } else {
             binding.tvQuestionTaskLabel.setVisibility(View.GONE);
             return;
@@ -517,14 +514,17 @@ public class UniversalTaskActivity extends AppCompatActivity {
         TaskStats total = TaskStats.sum(safeStats);
 
         StringBuilder summary = new StringBuilder();
-        summary.append("Освоено: ").append(total.masteredCount)
-                .append(" / ").append(total.totalCount);
+        summary.append(getString(R.string.stats_mastered,
+                total.masteredCount, total.totalCount));
         if (total.hasAnswers()) {
-            summary.append(" • Точность: ").append(total.getAccuracyPercent()).append("%");
+            summary.append(" • ")
+                    .append(getString(R.string.stats_accuracy, total.getAccuracyPercent()));
         }
-        summary.append('\n').append("Активных ошибок: ").append(total.mistakesCount);
+        summary.append('\n')
+                .append(getString(R.string.stats_mistakes_count, total.mistakesCount));
         if (total.hasAnswers()) {
-            summary.append(" • Ответов: ").append(total.getAnsweredCount());
+            summary.append(" • ")
+                    .append(getString(R.string.stats_answers_count, total.getAnsweredCount()));
         }
         statsSheetBinding.tvStatsOverall.setText(summary);
 
@@ -533,7 +533,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
         if (safeStats.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("Статистики пока нет");
+            empty.setText(R.string.stats_empty);
             empty.setTextColor(getColor(R.color.unActive_text));
             empty.setTextSize(14f);
             container.addView(empty);
@@ -543,13 +543,15 @@ public class UniversalTaskActivity extends AppCompatActivity {
         for (TaskStats item : safeStats) {
             ItemTaskStatsBinding row = ItemTaskStatsBinding.inflate(
                     getLayoutInflater(), container, false);
-            row.tvStatsTaskTitle.setText("Задание " + item.taskId);
-            row.tvStatsMastered.setText("Освоено: " + item.masteredCount + " / " + item.totalCount);
+            row.tvStatsTaskTitle.setText(getString(R.string.stats_task_title, item.taskId));
+            row.tvStatsMastered.setText(getString(R.string.stats_mastered,
+                    item.masteredCount, item.totalCount));
             row.pbStatsMastered.setProgress(item.getMasteredPercent());
             row.tvStatsAccuracy.setText(item.hasAnswers()
-                    ? "Точность: " + item.getAccuracyPercent() + "%"
-                    : "Точность: —");
-            row.tvStatsMistakes.setText("Активных ошибок: " + item.mistakesCount);
+                    ? getString(R.string.stats_accuracy, item.getAccuracyPercent())
+                    : getString(R.string.stats_accuracy_none));
+            row.tvStatsMistakes.setText(getString(R.string.stats_mistakes_count,
+                    item.mistakesCount));
             row.getRoot().setOnClickListener(v -> {
                 BottomSheetDialog sheet = statsSheet;
                 if (sheet != null) {
@@ -566,14 +568,13 @@ public class UniversalTaskActivity extends AppCompatActivity {
             resetDialog.dismiss();
         }
         resetDialog = new AlertDialog.Builder(this)
-                .setTitle("Сбросить статистику?")
-                .setMessage("Будут обнулены освоенные вопросы, точность и активные ошибки "
-                        + "по всем заданиям. Отменить это действие нельзя.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сбросить", (dialog, which) -> {
+                .setTitle(R.string.reset_dialog_title)
+                .setMessage(R.string.reset_dialog_message)
+                .setNegativeButton(R.string.reset_dialog_cancel, null)
+                .setPositiveButton(R.string.reset_dialog_confirm, (dialog, which) -> {
                     mainHandler.removeCallbacksAndMessages(null);
                     viewModel.resetStatistics();
-                    Toast.makeText(this, "Статистика сброшена", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.toast_stats_reset, Toast.LENGTH_SHORT).show();
                 })
                 .create();
         resetDialog.setOnDismissListener(dialog -> resetDialog = null);
@@ -589,9 +590,9 @@ public class UniversalTaskActivity extends AppCompatActivity {
             ruleDialog.dismiss();
         }
         ruleDialog = new AlertDialog.Builder(this)
-                .setTitle("Правило")
+                .setTitle(R.string.rule_dialog_title)
                 .setMessage(question.rule)
-                .setPositiveButton("Понятно", null)
+                .setPositiveButton(R.string.rule_dialog_ok, null)
                 .create();
         ruleDialog.setOnDismissListener(dialog -> ruleDialog = null);
         ruleDialog.show();

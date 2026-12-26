@@ -1,4 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tvoege 2</string>
+    <string name="logo_text" translatable="false">Tvoege</string>
+
+    <string name="content_desc_mistakes_default">Работа над ошибками</string>
+    <string name="content_desc_stats">Статистика</string>
+    <string name="content_desc_feedback">Оценить приложение</string>
+    <string name="question_loading">Загрузка…</string>
+    <string name="btn_rule">ПОДСКАЗКА</string>
+
+    <string name="stats_title">Статистика</string>
+    <string name="stats_reset">Сбросить статистику</string>
+
+    <string name="task_mix">Микс</string>
+    <string name="toast_author">Сделал Тихон</string>
+    <string name="toast_feedback_unavailable">Не удалось открыть форму отзыва</string>
+    <string name="toast_stats_reset">Статистика сброшена</string>
+
+    <string name="mistakes_state_on">включена</string>
+    <string name="mistakes_state_off">выключена</string>
+    <string name="mistakes_count_some">активных ошибок %1$d</string>
+    <string name="mistakes_count_none">активных ошибок нет</string>
+    <string name="mistakes_action_disable">Нажмите, чтобы выключить</string>
+    <string name="mistakes_action_enable">Нажмите, чтобы включить</string>
+    <string name="mistakes_content_description">Работа над ошибками %1$s: %2$s. %3$s</string>
+
+    <string name="questions_not_found">Вопросы не найдены</string>
+    <string name="mistakes_empty_mix_completed">Все ошибки по всем заданиям отработаны</string>
+    <string name="mistakes_empty_mix_none">Ошибок по всем заданиям пока нет</string>
+    <string name="mistakes_empty_task_completed">Все ошибки по этому заданию отработаны</string>
+    <string name="mistakes_empty_task_none">Ошибок по этому заданию пока нет</string>
+
+    <string name="question_task_label">Задание %1$d</string>
+    <string name="question_task_debt_label">Задание %1$d • ещё %2$d</string>
+    <string name="question_task_debt_completed">Задание %1$d • ошибка отработана</string>
+    <string name="question_debt_label">До закрытия ошибки: %1$d</string>
+    <string name="question_debt_completed">Ошибка отработана</string>
+
+    <string name="mastered_counter">%1$d / %2$d</string>
+    <string name="stats_mastered">Освоено: %1$d / %2$d</string>
+    <string name="stats_accuracy">Точность: %1$d%%</string>
+    <string name="stats_accuracy_none">Точность: —</string>
+    <string name="stats_mistakes_count">Активных ошибок: %1$d</string>
+    <string name="stats_answers_count">Ответов: %1$d</string>
+    <string name="stats_empty">Статистики пока нет</string>
+    <string name="stats_task_title">Задание %1$d</string>
+
+    <string name="reset_dialog_title">Сбросить статистику?</string>
+    <string name="reset_dialog_message">Будут обнулены освоенные вопросы, точность и активные ошибки по всем заданиям. Отменить это действие нельзя.</string>
+    <string name="reset_dialog_cancel">Отмена</string>
+    <string name="reset_dialog_confirm">Сбросить</string>
+
+    <string name="rule_dialog_title">Правило</string>
+    <string name="rule_dialog_ok">Понятно</string>
 </resources>
