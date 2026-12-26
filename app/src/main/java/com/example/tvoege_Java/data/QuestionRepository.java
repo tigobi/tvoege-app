@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import com.example.tvoege_Java.SprintSelector;
 import com.example.tvoege_Java.TaskViewModel;
 
 import org.json.JSONArray;
@@ -77,6 +78,17 @@ public class QuestionRepository {
                     ? dao.getAllMistakes()
                     : dao.getMistakesForTask(taskId);
             mainHandler.post(() -> callback.onResult(list));
+        });
+    }
+
+    public void getSprintQuestions(int limit, Callback<List<QuestionEntity>> callback) {
+        EXECUTOR.execute(() -> {
+            ensureContentUpToDate();
+            List<QuestionEntity> allPrioritized = dao.getAllQuestionsPrioritized();
+            List<TaskStats> allStats = dao.getAllTasksStats();
+            List<QuestionEntity> sprint = SprintSelector.selectSprintQuestions(
+                    allPrioritized, allStats, limit);
+            mainHandler.post(() -> callback.onResult(sprint));
         });
     }
 

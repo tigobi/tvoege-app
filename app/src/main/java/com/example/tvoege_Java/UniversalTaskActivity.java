@@ -59,6 +59,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
     private DialogStatisticsBinding statsSheetBinding;
     private AlertDialog ruleDialog;
     private AlertDialog resetDialog;
+    private AlertDialog sprintDialog;
     private TaskStats currentStats;
     private boolean mistakesModeActive;
     private boolean ignoreSwipe;
@@ -148,6 +149,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         });
 
         viewModel.getMistakesMode().observe(this, this::renderMistakesState);
+        viewModel.getSprintMode().observe(this, sprint -> renderCurrentQuestion());
 
         viewModel.getMistakesCompleted().observe(this, completed -> renderCurrentQuestion());
 
@@ -168,6 +170,12 @@ public class UniversalTaskActivity extends AppCompatActivity {
                 viewModel.consumeDailyGoalEvent();
             }
         });
+        viewModel.getSprintFinishedEvent().observe(this, result -> {
+            if (result != null) {
+                showSprintFinishedDialog(result);
+                viewModel.consumeSprintFinishedEvent();
+            }
+        });
         viewModel.getAllTasksStats().observe(this, stats -> {
             if (statsSheetBinding != null) {
                 renderStatistics(stats);
@@ -178,7 +186,8 @@ public class UniversalTaskActivity extends AppCompatActivity {
     private void navigateTo(int taskId) {
         Integer current = viewModel.getCurrentTaskId().getValue();
         boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
-        if (current != null && current == taskId && !isMistakes) {
+        boolean isSprint = Boolean.TRUE.equals(viewModel.getSprintMode().getValue());
+        if (current != null && current == taskId && !isMistakes && !isSprint) {
             return;
         }
         mainHandler.removeCallbacksAndMessages(null);
@@ -322,12 +331,32 @@ public class UniversalTaskActivity extends AppCompatActivity {
         currentStats = stats;
         renderMistakesLabel();
         renderQuestionLabel();
+        renderCounter();
+    }
 
+    /** Счётчик под вкладками: освоенные вопросы или позиция в спринте. */
+    private void renderCounter() {
+        boolean sprint = Boolean.TRUE.equals(viewModel.getSprintMode().getValue());
+        if (sprint) {
+            boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+            List<QuestionEntity> list = viewModel.getQuestions().getValue();
+            int total = list == null ? 0 : list.size();
+            if (loading || total <= 0) {
+                binding.tvMasteredCounter.setVisibility(View.INVISIBLE);
+                return;
+            }
+            Integer index = viewModel.getCurrentIndex().getValue();
+            int position = Math.min(total, Math.max(0, index == null ? 0 : index) + 1);
+            binding.tvMasteredCounter.setText(getString(
+                    R.string.sprint_counter, position, total));
+            binding.tvMasteredCounter.setVisibility(View.VISIBLE);
+            return;
+        }
+        TaskStats stats = currentStats;
         if (stats == null || stats.totalCount <= 0) {
             binding.tvMasteredCounter.setVisibility(View.INVISIBLE);
             return;
         }
-
         binding.tvMasteredCounter.setText(getString(
                 R.string.mastered_counter, stats.masteredCount, stats.totalCount));
         binding.tvMasteredCounter.setVisibility(View.VISIBLE);
@@ -380,6 +409,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
         boolean showQuestion = question != null && !isLoading;
         binding.btnRule.setVisibility(showQuestion ? View.VISIBLE : View.GONE);
         renderQuestionLabel();
+        renderCounter();
         if (!showQuestion) {
             if (isLoading) {
                 String loadingText = getString(R.string.question_loading);
@@ -436,9 +466,12 @@ public class UniversalTaskActivity extends AppCompatActivity {
             return;
         }
         boolean isMix = isMixTask();
+        boolean isSprint = Boolean.TRUE.equals(viewModel.getSprintMode().getValue());
         boolean isMistakes = Boolean.TRUE.equals(viewModel.getMistakesMode().getValue());
         String label;
-        if (isMistakes) {
+        if (isSprint) {
+            label = getString(R.string.question_task_label, question.taskId);
+        } else if (isMistakes) {
             int debt = question.mistakeDebt;
             if (isMix) {
                 label = debt > 0
@@ -516,6 +549,13 @@ public class UniversalTaskActivity extends AppCompatActivity {
         statsSheet = new BottomSheetDialog(this);
         statsSheet.setContentView(statsSheetBinding.getRoot());
         setupThemeToggle();
+        statsSheetBinding.btnStartSprint.setOnClickListener(v -> {
+            if (statsSheet != null) {
+                statsSheet.dismiss();
+            }
+            mainHandler.removeCallbacksAndMessages(null);
+            viewModel.startSprint();
+        });
         statsSheetBinding.btnResetStats.setOnClickListener(v -> confirmResetStatistics());
         statsSheet.setOnDismissListener(dialog -> {
             statsSheet = null;
@@ -650,6 +690,30 @@ public class UniversalTaskActivity extends AppCompatActivity {
         resetDialog.show();
     }
 
+    private void showSprintFinishedDialog(TaskViewModel.SprintResult result) {
+        if (statsSheet != null && statsSheet.isShowing()) {
+            statsSheet.dismiss();
+        }
+        if (sprintDialog != null) {
+            sprintDialog.dismiss();
+        }
+        int percent = result.total <= 0
+                ? 0
+                : Math.round(result.correct * 100f / result.total);
+        sprintDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.sprint_finished_title)
+                .setMessage(getString(R.string.sprint_finished_message,
+                        result.correct, result.total, percent))
+                .setCancelable(false)
+                .setPositiveButton(R.string.sprint_again,
+                        (dialog, which) -> viewModel.startSprint())
+                .setNegativeButton(R.string.sprint_back,
+                        (dialog, which) -> viewModel.selectTask(TaskViewModel.TASK_ID_MIX))
+                .create();
+        sprintDialog.setOnDismissListener(dialog -> sprintDialog = null);
+        sprintDialog.show();
+    }
+
     private void showRule() {
         QuestionEntity question = viewModel.getCurrentQuestion();
         if (question == null) {
@@ -698,6 +762,10 @@ public class UniversalTaskActivity extends AppCompatActivity {
         if (resetDialog != null) {
             resetDialog.dismiss();
             resetDialog = null;
+        }
+        if (sprintDialog != null) {
+            sprintDialog.dismiss();
+            sprintDialog = null;
         }
         if (statsSheet != null) {
             statsSheet.dismiss();

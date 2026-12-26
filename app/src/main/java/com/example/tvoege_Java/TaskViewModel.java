@@ -22,8 +22,19 @@ import java.util.List;
  */
 public class TaskViewModel extends AndroidViewModel {
 
-    /** Режим тренировки: все вопросы задания или только вопросы с ошибками. */
-    public enum Mode { ALL, MISTAKES }
+    /** Режим тренировки: все вопросы задания, только ошибки или спринт по слабым местам. */
+    public enum Mode { ALL, MISTAKES, SPRINT }
+
+    /** Итог завершённого спринта: чистые ответы с первой попытки и всего вопросов. */
+    public static final class SprintResult {
+        public final int correct;
+        public final int total;
+
+        public SprintResult(int correct, int total) {
+            this.correct = correct;
+            this.total = total;
+        }
+    }
 
     /** Псевдозадание «Микс»: вопросы всех заданий вперемешку. */
     public static final int TASK_ID_MIX = -1;
@@ -48,6 +59,8 @@ public class TaskViewModel extends AndroidViewModel {
             new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<Boolean> mistakesMode = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> mistakesCompleted = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> sprintMode = new MutableLiveData<>(false);
+    private final MutableLiveData<SprintResult> sprintFinishedEvent = new MutableLiveData<>();
     private final MutableLiveData<TaskStats> currentTaskStats = new MutableLiveData<>();
     private final MutableLiveData<List<TaskStats>> allTasksStats =
             new MutableLiveData<>(Collections.emptyList());
@@ -56,6 +69,10 @@ public class TaskViewModel extends AndroidViewModel {
     private int requestedTaskId = Integer.MIN_VALUE;
     private Mode requestedMode = Mode.ALL;
     private int initialTaskId = Integer.MIN_VALUE;
+    private int sprintCorrect;
+    private int sprintTotal;
+    private boolean sprintCompleted;
+    private int sprintRequestId;
 
     public TaskViewModel(@NonNull Application application) {
         super(application);
@@ -108,6 +125,21 @@ public class TaskViewModel extends AndroidViewModel {
     /** true, когда в режиме ошибок не осталось ни одного вопроса. */
     public LiveData<Boolean> getMistakesCompleted() {
         return mistakesCompleted;
+    }
+
+    /** true, пока активен режим «Спринт 15». */
+    public LiveData<Boolean> getSprintMode() {
+        return sprintMode;
+    }
+
+    /** Разовое событие завершения спринта. */
+    public LiveData<SprintResult> getSprintFinishedEvent() {
+        return sprintFinishedEvent;
+    }
+
+    /** Помечает событие завершения спринта обработанным. */
+    public void consumeSprintFinishedEvent() {
+        sprintFinishedEvent.setValue(null);
     }
 
     /** Статистика по текущему заданию. */
@@ -194,12 +226,35 @@ public class TaskViewModel extends AndroidViewModel {
         }
     }
 
+    /** Запускает спринт из 15 вопросов по слабым местам и активным ошибкам. */
+    public void startSprint() {
+        requestedTaskId = TASK_ID_MIX;
+        requestedMode = Mode.SPRINT;
+        currentTaskId.setValue(TASK_ID_MIX);
+        mistakesMode.setValue(false);
+        mistakesCompleted.setValue(false);
+        sprintMode.setValue(true);
+        currentTaskStats.setValue(null);
+        sprintCorrect = 0;
+        sprintTotal = 0;
+        sprintCompleted = false;
+        attemptTracker.reset();
+        loadSprintQuestions();
+        loadCurrentTaskStats(TASK_ID_MIX);
+        refreshAllTasksStats();
+    }
+
     private void startSession(int taskId, Mode mode) {
         if (requestedTaskId == taskId && requestedMode == mode) {
             return;
         }
         requestedTaskId = taskId;
         requestedMode = mode;
+        sprintRequestId++;
+        sprintMode.setValue(false);
+        sprintCorrect = 0;
+        sprintTotal = 0;
+        sprintCompleted = false;
         Integer activeTaskId = currentTaskId.getValue();
         if (activeTaskId == null || activeTaskId != taskId) {
             currentTaskStats.setValue(null);
@@ -231,6 +286,10 @@ public class TaskViewModel extends AndroidViewModel {
         if (outcome == AnswerAttemptTracker.Outcome.ADVANCE_ONLY
                 || outcome == AnswerAttemptTracker.Outcome.IGNORE_WRONG) {
             return;
+        }
+        if (outcome == AnswerAttemptTracker.Outcome.RECORD_CORRECT
+                && Boolean.TRUE.equals(sprintMode.getValue())) {
+            sprintCorrect++;
         }
         // Держим «долг» в памяти синхронно с БД, чтобы список ошибок
         // и подсказка о долге обновлялись сразу после ответа.
@@ -285,6 +344,10 @@ public class TaskViewModel extends AndroidViewModel {
             if (taskId == null) {
                 return;
             }
+            if (requestedMode == Mode.SPRINT) {
+                startSprint();
+                return;
+            }
             loadQuestions(taskId, requestedMode);
             loadCurrentTaskStats(taskId);
             refreshAllTasksStats();
@@ -309,6 +372,22 @@ public class TaskViewModel extends AndroidViewModel {
         int index = currentIndex.getValue() == null ? 0 : currentIndex.getValue();
         if (index < 0 || index >= list.size()) {
             index = 0;
+        }
+
+        if (Boolean.TRUE.equals(sprintMode.getValue())) {
+            if (sprintCompleted) {
+                return;
+            }
+            int next = index + 1;
+            if (next >= list.size()) {
+                sprintCompleted = true;
+                sprintTotal = list.size();
+                sprintFinishedEvent.setValue(new SprintResult(sprintCorrect, sprintTotal));
+                return;
+            }
+            currentIndex.setValue(next);
+            updateOptions(list, next);
+            return;
         }
 
         if (Boolean.TRUE.equals(mistakesMode.getValue())
@@ -370,6 +449,32 @@ public class TaskViewModel extends AndroidViewModel {
         } else {
             repository.getQuestionsForTask(taskId, callback);
         }
+    }
+
+    private void loadSprintQuestions() {
+        loading.setValue(true);
+        final int requestId = ++sprintRequestId;
+        repository.getSprintQuestions(SprintSelector.SPRINT_SIZE, loaded -> {
+            if (requestId != sprintRequestId || requestedMode != Mode.SPRINT) {
+                return;
+            }
+            attemptTracker.reset();
+            List<QuestionEntity> safeList = loaded == null
+                    ? Collections.emptyList()
+                    : loaded;
+            sprintCorrect = 0;
+            sprintTotal = safeList.size();
+            sprintCompleted = false;
+            questions.setValue(safeList);
+            currentIndex.setValue(0);
+            if (safeList.isEmpty()) {
+                loading.setValue(false);
+                updateOptions(safeList, 0);
+            } else {
+                updateOptions(safeList, 0);
+                loading.setValue(false);
+            }
+        });
     }
 
     private void updateOptions(List<QuestionEntity> list, int index) {

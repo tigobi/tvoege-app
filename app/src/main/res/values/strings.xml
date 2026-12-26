@@ -43,6 +43,12 @@
     <string name="question_debt_completed">Ошибка отработана</string>
 
     <string name="mastered_counter">%1$d / %2$d</string>
+    <string name="btn_start_sprint">Спринт 15 (слабые места)</string>
+    <string name="sprint_counter">Спринт: %1$d / %2$d</string>
+    <string name="sprint_finished_title">Спринт завершён!</string>
+    <string name="sprint_finished_message">Верно с первой попытки: %1$d из %2$d (%3$d%%)</string>
+    <string name="sprint_again">Ещё спринт</string>
+    <string name="sprint_back">К тренировке</string>
     <string name="stats_mastered">Освоено: %1$d / %2$d</string>
     <string name="stats_accuracy">Точность: %1$d%%</string>
     <string name="stats_accuracy_none">Точность: —</string>

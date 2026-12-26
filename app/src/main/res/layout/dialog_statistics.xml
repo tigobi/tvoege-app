@@ -45,6 +45,20 @@
         android:progressBackgroundTint="@color/unActive_back"
         android:progressTint="@color/active_back" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnStartSprint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/nunito_bold"
+        android:text="@string/btn_start_sprint"
+        android:textAllCaps="false"
+        android:textColor="@color/active_text"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/active_back"
+        app:cornerRadius="18dp" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
