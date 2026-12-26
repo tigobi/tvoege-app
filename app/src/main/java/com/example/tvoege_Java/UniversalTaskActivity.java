@@ -57,6 +57,9 @@ public class UniversalTaskActivity extends AppCompatActivity {
     private BottomSheetDialog statsSheet;
     private DialogStatisticsBinding statsSheetBinding;
     private TaskStats currentStats;
+    private boolean mistakesModeActive;
+    private boolean ignoreSwipe;
+    private final int[] taskButtonsLocation = new int[2];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,7 +91,10 @@ public class UniversalTaskActivity extends AppCompatActivity {
         binding.btnStats.setOnClickListener(v -> showStatistics());
         binding.tvLogo.setOnClickListener(v ->
                 Toast.makeText(this, "Сделал Тихон", Toast.LENGTH_SHORT).show());
-        binding.btnMistakes.setOnClickListener(v -> viewModel.selectMistakes());
+        binding.btnMistakes.setOnClickListener(v -> {
+            mainHandler.removeCallbacksAndMessages(null);
+            viewModel.toggleMistakesMode();
+        });
 
         for (MaterialButton button : answerButtons) {
             button.setOnClickListener(v -> handleAnswer(button));
@@ -105,8 +111,14 @@ public class UniversalTaskActivity extends AppCompatActivity {
             @Override
             public boolean onFling(@NonNull MotionEvent e1, @NonNull MotionEvent e2,
                                    float velocityX, float velocityY) {
+                if (statsSheet != null && statsSheet.isShowing()) {
+                    return false;
+                }
                 float diffX = e2.getX() - e1.getX();
-                if (Math.abs(diffX) > 100 && Math.abs(velocityX) > 100) {
+                float diffY = e2.getY() - e1.getY();
+                if (Math.abs(diffX) > Math.abs(diffY)
+                        && Math.abs(diffX) > dp(60)
+                        && Math.abs(velocityX) > dp(100)) {
                     navigateToTaskByOffset(diffX < 0 ? 1 : -1);
                     return true;
                 }
@@ -257,6 +269,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     private void renderMistakesState(Boolean isActive) {
         boolean active = Boolean.TRUE.equals(isActive);
+        mistakesModeActive = active;
         int foreground = getColor(active ? R.color.active_text : R.color.unActive_text);
         binding.btnMistakes.setBackgroundTintList(ColorStateList.valueOf(getColor(
                 active ? R.color.active_back : R.color.unActive_back)));
@@ -278,9 +291,15 @@ public class UniversalTaskActivity extends AppCompatActivity {
             binding.btnMistakes.setIconPadding(0);
             binding.btnMistakes.setPadding(dp(10), 0, dp(10), 0);
         }
-        binding.btnMistakes.setContentDescription(mistakes > 0
-                ? "Работа над ошибками: активных ошибок " + mistakes
-                : "Работа над ошибками: активных ошибок нет");
+        String state = mistakesModeActive ? "включена" : "выключена";
+        String count = mistakes > 0
+                ? "активных ошибок " + mistakes
+                : "активных ошибок нет";
+        String action = mistakesModeActive
+                ? "Нажмите, чтобы выключить"
+                : "Нажмите, чтобы включить";
+        binding.btnMistakes.setContentDescription(
+                "Работа над ошибками " + state + ": " + count + ". " + action);
     }
 
     private void renderCurrentTaskStats(TaskStats stats) {
@@ -469,6 +488,7 @@ public class UniversalTaskActivity extends AppCompatActivity {
                         + "по всем заданиям. Отменить это действие нельзя.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сбросить", (dialog, which) -> {
+                    mainHandler.removeCallbacksAndMessages(null);
                     viewModel.resetStatistics();
                     Toast.makeText(this, "Статистика сброшена", Toast.LENGTH_SHORT).show();
                 })
@@ -493,7 +513,18 @@ public class UniversalTaskActivity extends AppCompatActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        gestureDetector.onTouchEvent(ev);
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            binding.taskButtonsScroll.getLocationOnScreen(taskButtonsLocation);
+            float rawX = ev.getRawX();
+            float rawY = ev.getRawY();
+            ignoreSwipe = rawX >= taskButtonsLocation[0]
+                    && rawX <= taskButtonsLocation[0] + binding.taskButtonsScroll.getWidth()
+                    && rawY >= taskButtonsLocation[1]
+                    && rawY <= taskButtonsLocation[1] + binding.taskButtonsScroll.getHeight();
+        }
+        if (!ignoreSwipe) {
+            gestureDetector.onTouchEvent(ev);
+        }
         return super.dispatchTouchEvent(ev);
     }
 

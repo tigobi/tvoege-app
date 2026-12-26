@@ -28,10 +28,8 @@ public class TaskViewModel extends AndroidViewModel {
     /** Псевдозадание «Микс»: вопросы всех заданий вперемешку. */
     public static final int TASK_ID_MIX = -1;
 
-    /** Сколько правильных ответов подряд нужно, чтобы вопрос ушёл из работы над ошибками. */
-    private static final int MISTAKE_DEBT_ON_ERROR = 2;
-
     private final QuestionRepository repository;
+    private final AnswerAttemptTracker attemptTracker = new AnswerAttemptTracker();
 
     private final MutableLiveData<Integer> currentTaskId = new MutableLiveData<>();
     private final MutableLiveData<List<QuestionEntity>> questions =
@@ -39,7 +37,7 @@ public class TaskViewModel extends AndroidViewModel {
     private final MutableLiveData<Integer> currentIndex = new MutableLiveData<>(0);
     private final MutableLiveData<List<String>> currentOptions =
             new MutableLiveData<>(Collections.emptyList());
-    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
     private final MutableLiveData<List<Integer>> availableTaskIds =
             new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<Boolean> mistakesMode = new MutableLiveData<>(false);
@@ -57,10 +55,15 @@ public class TaskViewModel extends AndroidViewModel {
         super(application);
         repository = new QuestionRepository(application);
         repository.getTaskIds(taskIds -> {
-            availableTaskIds.setValue(taskIds == null
+            List<Integer> safeTaskIds = taskIds == null
                     ? Collections.emptyList()
-                    : taskIds);
-            ensureSessionStarted();
+                    : taskIds;
+            availableTaskIds.setValue(safeTaskIds);
+            if (safeTaskIds.isEmpty()) {
+                loading.setValue(false);
+            } else {
+                ensureSessionStarted();
+            }
         });
     }
 
@@ -147,6 +150,19 @@ public class TaskViewModel extends AndroidViewModel {
         startSession(taskId, Mode.MISTAKES);
     }
 
+    /** Переключает режим «Работа над ошибками»: включает его или возвращает все вопросы. */
+    public void toggleMistakesMode() {
+        Integer taskId = currentTaskId.getValue();
+        if (taskId == null) {
+            return;
+        }
+        if (Boolean.TRUE.equals(mistakesMode.getValue())) {
+            selectTask(taskId);
+        } else {
+            selectMistakes();
+        }
+    }
+
     private void startSession(int taskId, Mode mode) {
         if (requestedTaskId == taskId && requestedMode == mode) {
             return;
@@ -160,6 +176,7 @@ public class TaskViewModel extends AndroidViewModel {
         currentTaskId.setValue(taskId);
         mistakesMode.setValue(mode == Mode.MISTAKES);
         mistakesCompleted.setValue(false);
+        attemptTracker.reset();
         loadQuestions(taskId, mode);
         loadCurrentTaskStats(taskId);
         refreshAllTasksStats();
@@ -179,14 +196,16 @@ public class TaskViewModel extends AndroidViewModel {
         if (question == null) {
             return;
         }
-        if (Boolean.TRUE.equals(mistakesMode.getValue())) {
-            // Держим «долг» в памяти синхронно с БД, чтобы список ошибок
-            // обновлялся сразу после ответа, не дожидаясь повторного запроса.
-            question.mistakeDebt = isCorrect
-                    ? Math.max(0, question.mistakeDebt - 1)
-                    : MISTAKE_DEBT_ON_ERROR;
+        AnswerAttemptTracker.Outcome outcome = attemptTracker.onAnswer(isCorrect);
+        if (outcome == AnswerAttemptTracker.Outcome.ADVANCE_ONLY
+                || outcome == AnswerAttemptTracker.Outcome.IGNORE_WRONG) {
+            return;
         }
-        repository.recordAnswer(question.id, isCorrect);
+        // Держим «долг» в памяти синхронно с БД, чтобы список ошибок
+        // и подсказка о долге обновлялись сразу после ответа.
+        question.mistakeDebt = AnswerAttemptTracker.applyDebt(question.mistakeDebt, outcome);
+        repository.recordAnswer(question.id,
+                outcome == AnswerAttemptTracker.Outcome.RECORD_CORRECT);
         Integer activeTaskId = currentTaskId.getValue();
         // В режиме «Микс» статистика пересчитывается сразу по всей базе,
         // а не по заданию отвеченного вопроса.
@@ -233,6 +252,7 @@ public class TaskViewModel extends AndroidViewModel {
     }
 
     public void nextQuestion() {
+        attemptTracker.reset();
         List<QuestionEntity> list = questions.getValue();
         if (list == null || list.isEmpty()) {
             return;
@@ -258,6 +278,7 @@ public class TaskViewModel extends AndroidViewModel {
      * потому что следующий вопрос сдвигается на его позицию.
      */
     private void removeCurrentMistake(List<QuestionEntity> list, int index) {
+        attemptTracker.reset();
         List<QuestionEntity> updated = new ArrayList<>(list);
         updated.remove(index);
 
@@ -281,6 +302,7 @@ public class TaskViewModel extends AndroidViewModel {
             if (requestedTaskId != taskId || requestedMode != mode) {
                 return;
             }
+            attemptTracker.reset();
             List<QuestionEntity> safeList = loaded == null ? Collections.emptyList() : loaded;
             questions.setValue(safeList);
             currentIndex.setValue(0);
