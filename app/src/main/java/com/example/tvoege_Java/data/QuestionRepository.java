@@ -35,7 +35,7 @@ public class QuestionRepository {
      * тогда при запуске новые вопросы добавятся/обновятся в существующей БД,
      * а correctCount, wrongCount и mistakeDebt сохранятся.
      */
-    private static final int CONTENT_VERSION = 3;
+    private static final int CONTENT_VERSION = 4;
 
     /** SQLite ограничивает число параметров в одном запросе, поэтому удаляем пачками. */
     private static final int DELETE_BATCH_SIZE = 500;
